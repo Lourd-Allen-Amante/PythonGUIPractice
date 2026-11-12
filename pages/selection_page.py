@@ -1,72 +1,129 @@
 import tkinter as tk
-from config import BG, FG, FONT
+from config import IMG_DIR, BG, FG, FONT
 from pages.base_page import BasePage
 
 class SelectionPage(BasePage):
     def __init__(self, parent, controller):
         super().__init__(parent, controller)
 
-        tk.Label(
+        self.bg_image = tk.PhotoImage(file=str(IMG_DIR / "selectionPage.png"))
+
+        self.canvas = tk.Canvas(
             self,
+            width = 1090,
+            height = 760,
+            highlightthickness=0,
+        )
+        self.canvas.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.canvas.create_image(
+            0, 0,
+            image = self.bg_image,
+            anchor="nw"
+        )
+
+        self.canvas.create_text(
+            545,121,
             text = "Media and Entertainment",
-            font=(FONT, 34),
-            fg=FG,
-            bg=BG,
+            font = (FONT, 36, "bold"),
+            fill = FG,
             justify="center"
-        ).pack(pady=45 )
+        )
 
-        tk.Label(
-            self,
-            text ="What do you want?",
-            font=(FONT, 22),
-            fg=FG,
-            bg=BG,
+        self.canvas.create_text(
+            545,236,
+            text = "What do you want?",
+            font = (FONT, 22),
+            fill = FG,
             justify="center"
-        ).pack()
+        )
 
-        tk.Button(
-            self,
+        self.canvas.create_text(
+            545, 307,
             text = "Watch Movies",
-            font=(FONT, 20),
-            fg=FG,
-            bg=BG,
-            activebackground=BG,
-            activeforeground="#aaaaaa",
-            highlightthickness=0,
-            cursor="hand2",
-            command=self.go_movies
-        ).pack(pady=10)
+            font = (FONT, 16, "underline"),
+            fill = FG,
+            justify = "center",
+            tags = "movies_link"
+        )
+        self.canvas.tag_bind(
+            "movies_link",
+            "<Button-1>",
+            self.goTo("movies")
+        )
+        self.canvas.tag_bind(
+            "movies_link",
+            "<Enter>",
+            self.onEnter
+        )
+        self.canvas.tag_bind(
+            "movies_link",
+            "<Leave>",
+            self.onExit
+        )
 
-        tk.Button(
-            self,
-            text="Listen to music",
-            font=(FONT, 20),
-            fg=FG,
-            bg=BG,
-            activebackground=BG,
-            activeforeground="#aaaaaa",
-            highlightthickness=0,
-            cursor="hand2",
-            command=self.go_music
-        ).pack(pady=10)
+        self.canvas.create_text(
+            545, 359,
+            text = "Listen to Music",
+            font = (FONT, 16, "underline"),
+            fill = FG,
+            justify = "center",
+            tags = "music_link"
+        )
+        self.canvas.tag_bind(
+            "music_link",
+            "<Button-1>",
+            self.goTo("music")
+        )
+        self.canvas.tag_bind(
+            "music_link",
+            "<Enter>",
+            self.onEnter
+        )
+        self.canvas.tag_bind(
+            "music_link",
+            "<Leave>",
+            self.onExit
+        )
 
-        tk.Button(
-            self,
-            text="Play a game",
-            font=(FONT, 20),
-            fg=FG,
-            bg=BG,
-            activebackground=BG,
-            activeforeground="#aaaaaa",
-            highlightthickness=0,
-            cursor="hand2",
-            command=self.go_games
-        ).pack(pady=10)
+        self.canvas.create_text(
+            545, 415,
+            text = "Play a game",
+            font = (FONT, 16, "underline"),
+            fill = FG,
+            justify = "center",
+            tags = "games_link"
+        )
+        self.canvas.tag_bind(
+            "games_link",
+            "<Button-1>",
+            self.goTo("games")
+        )
+        self.canvas.tag_bind(
+            "games_link",
+            "<Enter>",
+            self.onEnter
+        )
+        self.canvas.tag_bind(
+            "games_link",
+            "<Leave>",
+            self.onExit
+        )
+
+    def goTo(self, desti):
+        def command(event):
+            self.controller.show_page(desti)
+        return command
+    def onEnter(self, event):
+        self.canvas.config(cursor="hand2")
+    def onExit(self, event):
+        self.canvas.config(cursor="")
 
 
-    def go_movies(self):
-        self.controller.show_page("movies")
-    def go_music(self):
-        self.controller.show_page("music")
-    def go_games(self):
-        self.controller.show_page("games")
+
+
+
+

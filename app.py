@@ -27,8 +27,7 @@ class App(tk.Tk):
         self.add_page("movies", MoviesPage)
         self.add_page("music", MusicPage)
 
-        self.show_page("login")
-
+        self.show_page("music")
 
     def add_page(self, name, page_class):
         page = page_class(self.container, self)
@@ -40,4 +39,6 @@ class App(tk.Tk):
             self.pages[name].tkraise()
         else:
             print("There is no page about",name)
+
+
 
