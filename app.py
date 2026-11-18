@@ -30,7 +30,7 @@ class App(tk.Tk):
         self.add_page("music", MusicPage)
         self.add_page("register", RegisterPage)
 
-        self.show_page("selection")
+        self.show_page("login")
 
     def add_page(self, name, page_class):
         page = page_class(self.container, self)
