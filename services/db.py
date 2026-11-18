@@ -12,6 +12,8 @@ def create_users_table():
     cur.execute(""" 
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            firstName TEXT NOT NULL,
+            lastName TEXT NOT NULL,
             username TEXT UNIQUE NOT NULL,
             salt TEXT NOT NULL,
             password_hash TEXT NOT NULL
@@ -36,4 +38,17 @@ def get_user(username):
     conn.close()
     return row
 
+def create_user(firstName, lastName, username, salt, password_hash):
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute(
+        "INSERT INTO users("
+        "firstName, lastName, username, salt, password_hash) "
+        "VALUES(?,?,?,?,?)",
+        (firstName, lastName, username, salt, password_hash)
+    )
+
+    conn.commit()
+    conn.close()
 

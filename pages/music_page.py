@@ -122,58 +122,59 @@ class MusicPage(BasePage):
                 fill = FG,
                 anchor = "w",
             )
-            self.panel_cover = self.canvas.create_rectangle(
-                775, 111, 1067, 371,
-                fill = "#d9d9d9",
-                outline = ""
-            )
 
-            self.panel_title = self.canvas.create_text(
-                781, 418,
-                text = "Music Title",
-                font = (FONT, 16, "bold"),
-                fill = FG,
-                anchor = "w",
-                width = 290
-            )
+        self.panel_cover = self.canvas.create_rectangle(
+            775, 111, 1067, 371,
+            fill = "#d9d9d9",
+            outline = ""
+        )
 
-            self.panel_artist = self.canvas.create_text(
-                781, 450,
-                text = "Artist",
-                font = (FONT, 11),
-                fill = FG,
-                anchor = "w",
-                width = 290
-            )
+        self.panel_title = self.canvas.create_text(
+            781, 418,
+            text = "Music Title",
+            font = (FONT, 16, "bold"),
+            fill = FG,
+            anchor = "w",
+            width = 290
+        )
 
-            self.canvas.create_image(
-                156, 724,
-                image = self.play_img,
-                tags = "play_btn"
-            )
-            self.canvas.create_image(
-                207, 724,
-                image = self.prev_img,
-                tags = "prev_btn"
-            )
-            self.canvas.create_image(
-                243, 724,
-                image = self.next_img,
-                tags = "next_btn"
-            )
+        self.panel_artist = self.canvas.create_text(
+            781, 450,
+            text = "Artist",
+            font = (FONT, 11),
+            fill = FG,
+            anchor = "w",
+            width = 290
+        )
 
-            self.make_clickable(
-                "play_btn",
-                self.toggle_play
-            )
-            self.make_clickable(
-                "prev_btn",
-                lambda: print("prev")
-            )
-            self.make_clickable(
-                "next_btn",
-                lambda: print("next")
-            )
+        self.canvas.create_image(
+            156, 724,
+            image = self.play_img,
+            tags = "play_btn"
+        )
+        self.canvas.create_image(
+            207, 724,
+            image = self.prev_img,
+            tags = "prev_btn"
+        )
+        self.canvas.create_image(
+            243, 724,
+            image = self.next_img,
+            tags = "next_btn"
+        )
+
+        self.make_clickable(
+            "play_btn",
+            self.toggle_play
+        )
+        self.make_clickable(
+            "prev_btn",
+            lambda: print("prev")
+        )
+        self.make_clickable(
+            "next_btn",
+            lambda: print("next")
+        )
 
     def make_clickable(self, tag, command):
         self.canvas.tag_bind(

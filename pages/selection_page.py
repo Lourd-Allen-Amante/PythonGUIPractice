@@ -113,6 +113,31 @@ class SelectionPage(BasePage):
             self.onExit
         )
 
+        self.canvas.create_text(
+            15, 17,
+            text="Log out",
+            font=(FONT, 16, "underline"),
+            fill=FG,
+            justify="center",
+            anchor="nw",
+            tags="logout_link"
+        )
+        self.canvas.tag_bind(
+            "logout_link",
+            "<Button-1>",
+            self.goTo("login")
+        )
+        self.canvas.tag_bind(
+            "logout_link",
+            "<Enter>",
+            self.onEnter
+        )
+        self.canvas.tag_bind(
+            "logout_link",
+            "<Leave>",
+            self.onExit
+        )
+
     def goTo(self, desti):
         def command(event):
             self.controller.show_page(desti)

@@ -5,6 +5,7 @@ from pages.selection_page import SelectionPage
 from pages.movies_page import MoviesPage
 from pages.music_page import MusicPage
 from services.db import create_users_table
+from pages.register_page import RegisterPage
 
 
 class App(tk.Tk):
@@ -12,6 +13,7 @@ class App(tk.Tk):
         super().__init__()
         self.title("Media and Entertainment")
         self.geometry("1090x760")
+        self.resizable(width=False, height=False)
         self.configure(bg=BG)
 
         self.container = tk.Frame(self, bg=BG)
@@ -26,8 +28,9 @@ class App(tk.Tk):
         self.add_page("selection", SelectionPage)
         self.add_page("movies", MoviesPage)
         self.add_page("music", MusicPage)
+        self.add_page("register", RegisterPage)
 
-        self.show_page("music")
+        self.show_page("selection")
 
     def add_page(self, name, page_class):
         page = page_class(self.container, self)
