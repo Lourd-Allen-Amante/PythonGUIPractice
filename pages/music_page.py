@@ -1,6 +1,13 @@
 import tkinter as tk
 from config import BG, FG, FONT, IMG_DIR
 from pages.base_page import BasePage
+from services.jamendo import get_clean_tracks
+
+def short_text(text, max_len):
+    text = str(text)
+    if len(text) > max_len:
+        return text[: max_len - 3] + "..."
+    return text
 
 
 class MusicPage(BasePage):
@@ -15,6 +22,7 @@ class MusicPage(BasePage):
         self.bar_img = tk.PhotoImage(file=str(IMG_DIR / "timestamp.png"))
 
         self.playing = False
+        self.current_index = 0
 
         self.canvas = tk.Canvas(
             self,
@@ -78,50 +86,28 @@ class MusicPage(BasePage):
                 fill = FG,
                 anchor = "w",
             )
-        self.songs = [
-            ("Dummy Song 1", "3:45", "Album One"),
-            ("Dummy Song 2", "4:02", "Album Two"),
-        ]
+        self.search_entry = tk.Entry(
+            self,
+            font = (FONT, 12),
+            bg = "#777777",
+            fg = FG,
+            insertbackground=FG,
+            bd = 0,
+            highlightthickness=0
+        )
+        self.search_entry.place(
+            x=270, y=32,
+            width=450,
+            height=29
+        )
 
-        for i, song in enumerate(self.songs):
-            y = 154 + i * 89
-            title, duration, album = song
+        self.search_entry.bind(
+            "<Return>",
+            lambda event: self.search_songs()
+        )
 
-            self.canvas.create_text(
-                28, y,
-                text=str(i + 1),
-                font=(FONT, 11),
-                fill = FG,
-                anchor = "w",
-            )
+        self.songs = []
 
-            self.canvas.create_rectangle(
-                108, y - 25, 158, y + 25,
-                fill = "#d9d9d9",
-                outline = ""
-            )
-
-            self.canvas.create_text(
-                252, y,
-                text = title,
-                font = (FONT, 11),
-                fill = FG,
-                anchor = "w",
-            )
-            self.canvas.create_text(
-                439, y,
-                text = duration,
-                font = (FONT, 11),
-                fill = FG,
-                anchor = "w",
-            )
-            self.canvas.create_text(
-                595, y,
-                text = album,
-                font = (FONT, 11),
-                fill = FG,
-                anchor = "w",
-            )
 
         self.panel_cover = self.canvas.create_rectangle(
             775, 111, 1067, 371,
@@ -131,7 +117,7 @@ class MusicPage(BasePage):
 
         self.panel_title = self.canvas.create_text(
             781, 418,
-            text = "Music Title",
+            text = "",
             font = (FONT, 16, "bold"),
             fill = FG,
             anchor = "w",
@@ -140,11 +126,33 @@ class MusicPage(BasePage):
 
         self.panel_artist = self.canvas.create_text(
             781, 450,
-            text = "Artist",
+            text = "",
             font = (FONT, 11),
             fill = FG,
             anchor = "w",
             width = 290
+        )
+
+        self.bar_cover = self.canvas.create_rectangle(
+            20, 671, 111, 752,
+            fill =  "#d9d9d9",
+            outline = ""
+        )
+
+        self.bar_title = self.canvas.create_text(
+            137, 657,
+            text = "",
+            font = (FONT, 14, "bold"),
+            fill = FG,
+            anchor = "w"
+        )
+
+        self.bar_album = self.canvas.create_text(
+            137, 679,
+            text = "",
+            font = (FONT, 10),
+            fill = FG,
+            anchor = "w"
         )
 
         self.canvas.create_image(
@@ -169,12 +177,76 @@ class MusicPage(BasePage):
         )
         self.make_clickable(
             "prev_btn",
-            lambda: print("prev")
+            self.prev_song
         )
         self.make_clickable(
             "next_btn",
-            lambda: print("next")
+            self.next_song
         )
+
+        self.load_songs()
+
+    def search_songs(self):
+        query = self.search_entry.get()
+        self.load_songs(search = query)
+
+    def load_songs(self, search = ""):
+        self.canvas.delete("song_row")
+        self.songs = get_clean_tracks(limit = 5, offset = 0, search = search)
+
+        for i, song in enumerate(self.songs):
+            y = 154 + i * 89
+            title = short_text(song.get("title") or "Unknown Title", 17)
+            duration = song.get("duration") or "0:00"
+            album = short_text(song.get("album") or "Unknown Album", 17)
+            row_tag = f"song_row{i}"
+
+            self.canvas.create_text(
+                28, y,
+                text = str (i + 1),
+                font = (FONT, 11),
+                fill = FG,
+                anchor = "w",
+                tags = ("song_row", row_tag)
+            )
+
+            self.canvas.create_rectangle(
+                108, y - 25, 158, y + 25,
+                fill="#d9d9d9",
+                outline="",
+                tags=("song_row", row_tag),
+            )
+
+            self.canvas.create_text(
+                252, y,
+                text=title,
+                font=(FONT, 11),
+                fill=FG,
+                anchor="w",
+                tags=("song_row", row_tag),
+            )
+            self.canvas.create_text(
+                439, y,
+                text=duration,
+                font=(FONT, 11),
+                fill=FG,
+                anchor="w",
+                tags=("song_row", row_tag),
+            )
+            self.canvas.create_text(
+                581, y,
+                text=album,
+                font=(FONT, 11),
+                fill=FG,
+                anchor="w",
+                tags=("song_row", row_tag),
+            )
+
+            self.make_clickable(
+                row_tag,
+                lambda idx=i: self.select_track(idx)
+            )
+
 
     def make_clickable(self, tag, command):
         self.canvas.tag_bind(
@@ -192,6 +264,47 @@ class MusicPage(BasePage):
             "<Leave>",
             lambda event: self.canvas.config(cursor="")
         )
+
+    def select_track(self, index):
+        if not self.songs:
+            return
+
+        self.current_index = index % len(self.songs)
+        song = self.songs[self.current_index]
+
+        title = song.get("title") or "Unknown Title"
+        artist = song.get("artist") or "Unknown Artist"
+        album = song.get("album") or "Unknown Album"
+
+        self.canvas.itemconfig(
+            self.panel_title,
+            text = short_text(title, 22)
+        )
+
+        self.canvas.itemconfig(
+            self.panel_artist,
+            text=short_text(artist, 28)
+        )
+
+        self.canvas.itemconfig(
+            self.bar_title,
+            text=short_text(title, 24)
+        )
+
+        self.canvas.itemconfig(
+            self.bar_album,
+            text=short_text(album, 30)
+        )
+
+    def prev_song(self):
+        if self.songs:
+            self.select_track(self.current_index - 1)
+
+    def next_song(self):
+        if self.songs:
+            self.select_track(self.current_index + 1)
+
+
     def toggle_play(self):
         if self.playing == False:
             print("play")
