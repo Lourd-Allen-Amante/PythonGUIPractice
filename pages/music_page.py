@@ -1,7 +1,7 @@
 import tkinter as tk
 from config import BG, FG, FONT, IMG_DIR
 from pages.base_page import BasePage
-from services.jamendo import get_clean_tracks
+from services.jamendo import get_clean_tracks, format_duration
 from services.audio_player import AudioPlayer
 
 def short_text(text, max_len):
@@ -10,6 +10,7 @@ def short_text(text, max_len):
         return text[: max_len - 3] + "..."
     return text
 
+#For Pagination buttons
 SONGS_PER_PAGE = 5
 PAGE_BOX_Y = 599
 PAGE_BOX_XS = [262, 314, 366, 418, 473, 525]
@@ -20,6 +21,13 @@ SMALL_HALF_W = 19
 BOX_HALF_H = 18
 BOX_COLOR = "#d9d9d9"
 
+#For Player bar
+BAR_X  = 124
+BAR_Y = 694
+TRACK_X1 = 335
+TRACK_X2 = 655
+TRACK_Y = 724
+
 class MusicPage(BasePage):
     def __init__(self, parent, controller):
         super().__init__(parent, controller)
@@ -29,14 +37,15 @@ class MusicPage(BasePage):
         self.pause_img = tk.PhotoImage(file=str(IMG_DIR / "pause.png"))
         self.prev_img = tk.PhotoImage(file=str(IMG_DIR / "prev.png"))
         self.next_img = tk.PhotoImage(file=str(IMG_DIR / "next.png"))
-        self.bar_img = tk.PhotoImage(file=str(IMG_DIR / "timestamp.png"))
+        self.player_bar_img = tk.PhotoImage(file=str(IMG_DIR / "playerBar.png"))
 
         self.playing = False
         self.current_index = 0
+        self.total_seconds = 0
         self.player = AudioPlayer()
         self.page = 1
         self.current_search = ""
-
+        self.is_dragging = False
 
         self.canvas = tk.Canvas(
             self,
@@ -177,12 +186,14 @@ class MusicPage(BasePage):
             fill = FG,
             anchor = "w"
         )
+        self.build_player_bar()
 
         self.canvas.create_image(
             156, 724,
             image = self.play_img,
             tags = "play_btn"
         )
+
         self.canvas.create_image(
             207, 724,
             image = self.prev_img,
@@ -209,6 +220,7 @@ class MusicPage(BasePage):
 
         self.build_pagination()
         self.load_songs()
+        self.update_progress()
 
     def prev_page(self):
         if self.page > 1:
@@ -276,8 +288,7 @@ class MusicPage(BasePage):
         query = self.search_entry.get()
         self.load_songs(search = query, page = 1)
     def go_back(self):
-        self.player.stop()
-        self.set_playing(False)
+        self.reset_player()
         self.controller.show_page("selection")
 
     def load_songs(self, search = "", page = 1):
@@ -427,7 +438,137 @@ class MusicPage(BasePage):
             text=short_text(album, 30)
         )
 
+        self.canvas.itemconfig(
+            self.time_total,
+            text = song.get("duration") or "0:00"
+        )
+
+        self.total_seconds = song.get("duration_seconds") or 0
+        self.set_progress(0)
+
         self.play_current_song()
+
+    def build_player_bar(self):
+        self.canvas.create_image(
+            BAR_X, BAR_Y,
+            image = self.player_bar_img,
+            anchor = "nw"
+        )
+
+        self.time_now = self.canvas.create_text(
+            300, TRACK_Y,
+            text = "0:00",
+            font = (FONT, 10, "bold"),
+            fill = FG,
+            anchor = "center",
+        )
+
+        self.seek_area = self.canvas.create_rectangle(
+            TRACK_X1 - 7, TRACK_Y - 12, TRACK_X2 + 7, TRACK_Y + 12,
+            fill="#757575",
+            outline="",
+            tags="seek_area"
+        )
+
+        self.track_bg = self.canvas.create_rectangle(
+            TRACK_X1, TRACK_Y - 3, TRACK_X2, TRACK_Y + 3,
+            fill = "#4D4D4D",
+            outline = "",
+            tags="seek_area"
+        )
+
+        self.track_fill = self.canvas.create_rectangle(
+            TRACK_X1, TRACK_Y - 3, TRACK_X1, TRACK_Y + 3,
+            fill="#d9d9d9",
+            outline="",
+            tags="seek_area"
+        )
+
+        self.knob = self.canvas.create_oval(
+            TRACK_X1 - 7, TRACK_Y - 7, TRACK_X1 + 7, TRACK_Y + 7,
+            fill="#FFFFFF",
+            outline="",
+            tags="seek_area"
+        )
+
+        self.time_total = self.canvas.create_text(
+            695, TRACK_Y,
+            text="0:00",
+            font=(FONT, 10, "bold"),
+            fill=FG,
+            anchor="center",
+        )
+
+        self.canvas.tag_bind(
+            "seek_area",
+            "<Button-1>",
+            self.on_seek_press
+        )
+
+        self.canvas.tag_bind(
+            "seek_area",
+            "<B1-Motion>",
+            self.on_seek_drag
+        )
+
+        self.canvas.tag_bind(
+            "seek_area",
+            "<ButtonRelease-1>",
+            self.on_seek_release
+        )
+
+    def set_progress(self, seconds):
+        if self.total_seconds > 0:
+            ratio = min(seconds / self.total_seconds, 1)
+        else:
+            ratio = 0
+
+        x = TRACK_X1 + ratio * (TRACK_X2 - TRACK_X1)
+
+        self.canvas.coords(self.track_fill, TRACK_X1, TRACK_Y - 3, x, TRACK_Y + 3)
+        self.canvas.coords(self.knob, x - 7, TRACK_Y - 7, x + 7, TRACK_Y + 7)
+        self.canvas.itemconfig(self.time_now, text = format_duration(seconds))
+
+    def update_progress(self):
+        if self.playing and not self.is_dragging:
+            if self.player.is_busy():
+                self.set_progress(self.player.get_position())
+            else:
+                self.reset_player()
+
+        self.after(200, self.update_progress)
+
+    def reset_player(self):
+        self.player.stop()
+        self.set_playing(False)
+        self.set_progress(0)
+
+    def x_to_seconds(self, event_x):
+        x = min(max(event_x, TRACK_X1), TRACK_X2)
+        ratio = (x - TRACK_X1) / (TRACK_X2 - TRACK_X1)
+        return ratio * self.total_seconds
+
+    def on_seek_press(self, event):
+        if self.total_seconds <= 0 or self.player.current_url is None:
+            return
+        self.is_dragging = True
+        seconds = self.x_to_seconds(event.x)
+        self.set_progress(seconds)
+
+    def on_seek_drag(self, event):
+        if not self.is_dragging:
+            return
+        seconds = self.x_to_seconds(event.x)
+        self.set_progress(seconds)
+
+    def on_seek_release(self, event):
+        if not self.is_dragging:
+            return
+        self.is_dragging = False
+        seconds = self.x_to_seconds(event.x)
+        if self.player.seek(seconds):
+            self.set_playing(True)
+            self.set_progress(seconds)
 
     def prev_song(self):
         if self.songs:

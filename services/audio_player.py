@@ -7,6 +7,7 @@ class AudioPlayer:
     def __init__(self):
         self.ready = False
         self.current_url = None
+        self.start_offset = 0
 
         try:
             pygame.mixer.init()
@@ -27,11 +28,38 @@ class AudioPlayer:
             pygame.mixer.music.play()
 
             self.current_url = url
+            self.start_offset = 0
             return True
+
         except (requests.RequestException, pygame.error) as e:
             print("Play failed: ", e)
             self.current_url = None
             return False
+    def get_position(self):
+        if not self.ready:
+            return 0
+
+        ms = pygame.mixer.music.get_pos()
+        if ms < 0:
+            return 0
+        return self.start_offset + ms / 1000
+
+    def seek(self, seconds):
+        if not self.ready or self.current_url is None:
+            return False
+
+        try:
+            pygame.mixer.music.play(start = seconds)
+            self.start_offset = seconds
+            return True
+        except pygame.error as e:
+            print("seek failed: ", e)
+            return False
+
+    def is_busy(self):
+        if not self.ready:
+            return False
+        return pygame.mixer.music.get_busy()
 
     def pause(self):
         if self.ready:

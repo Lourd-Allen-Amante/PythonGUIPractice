@@ -43,6 +43,7 @@ def get_clean_tracks(limit = 5, offset = 0, search = ""):
             "artist" : track.get("artist_name"),
             "album": track.get("album_name"),
             "duration" : format_duration(track.get("duration", 0)),
+            "duration_seconds" : int(track.get("duration", 0) or 0),
             "audio" : track.get("audio"),
         })
 
