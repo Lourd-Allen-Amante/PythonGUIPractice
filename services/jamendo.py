@@ -23,10 +23,14 @@ def get_tracks(limit=5, offset=0, search= ""):
     if search.strip():
         params["search"] = search.strip()
 
-    response = requests.get(BASE_URL, params=params, timeout=10)
-    data = response.json()
-
-    return data["results"]
+    try:
+        response = requests.get(BASE_URL, params=params, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        return data["results"]
+    except (requests.RequestException, ValueError) as e:
+        print("Jamendo error", e)
+        return []
 
 def get_clean_tracks(limit = 5, offset = 0, search = ""):
     raw_tracks = get_tracks(limit=limit, offset=offset, search=search)

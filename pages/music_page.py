@@ -2,6 +2,7 @@ import tkinter as tk
 from config import BG, FG, FONT, IMG_DIR
 from pages.base_page import BasePage
 from services.jamendo import get_clean_tracks
+from services.audio_player import AudioPlayer
 
 def short_text(text, max_len):
     text = str(text)
@@ -9,6 +10,15 @@ def short_text(text, max_len):
         return text[: max_len - 3] + "..."
     return text
 
+SONGS_PER_PAGE = 5
+PAGE_BOX_Y = 599
+PAGE_BOX_XS = [262, 314, 366, 418, 473, 525]
+PREV_X = 195
+NEXT_X = 589
+BIG_HALF_W = 34
+SMALL_HALF_W = 19
+BOX_HALF_H = 18
+BOX_COLOR = "#d9d9d9"
 
 class MusicPage(BasePage):
     def __init__(self, parent, controller):
@@ -23,6 +33,10 @@ class MusicPage(BasePage):
 
         self.playing = False
         self.current_index = 0
+        self.player = AudioPlayer()
+        self.page = 1
+        self.current_search = ""
+
 
         self.canvas = tk.Canvas(
             self,
@@ -55,7 +69,7 @@ class MusicPage(BasePage):
         self.canvas.tag_bind(
             "back_link",
             "<Button-1>",
-            lambda event: self.controller.show_page("selection")
+            lambda event: self.go_back()
         )
         self.canvas.tag_bind(
             "back_link",
@@ -103,7 +117,7 @@ class MusicPage(BasePage):
 
         self.search_entry.bind(
             "<Return>",
-            lambda event: self.search_songs()
+            lambda event: self.search_song()
         )
 
         self.songs = []
@@ -129,6 +143,15 @@ class MusicPage(BasePage):
             text = "",
             font = (FONT, 11),
             fill = FG,
+            anchor = "w",
+            width = 290
+        )
+
+        self.status_text = self.canvas.create_text(
+            781, 490,
+            text = "",
+            font = (FONT, 10, "bold"),
+            fill = "#FF6B6B",
             anchor = "w",
             width = 290
         )
@@ -184,15 +207,102 @@ class MusicPage(BasePage):
             self.next_song
         )
 
+        self.build_pagination()
         self.load_songs()
 
-    def search_songs(self):
-        query = self.search_entry.get()
-        self.load_songs(search = query)
+    def prev_page(self):
+        if self.page > 1:
+            self.load_songs(search = self.current_search, page = self.page - 1)
 
-    def load_songs(self, search = ""):
+    def next_page(self):
+        self.load_songs(search = self.current_search, page = self.page + 1)
+
+    def make_page_box(self, x, half_width, tag, label):
+        rect = self.canvas.create_rectangle(
+            x - half_width, PAGE_BOX_Y - BOX_HALF_H,
+            x + half_width, PAGE_BOX_Y + BOX_HALF_H,
+            fill = BOX_COLOR,
+            outline = "",
+            tags = tag
+        )
+        text = self.canvas.create_text(
+            x, PAGE_BOX_Y,
+            text = label,
+            font = (FONT, 11, "bold"),
+            fill = "#1A1A1A",
+            tags = tag
+        )
+        return rect, text
+
+    def build_pagination(self):
+        self.make_page_box(PREV_X, BIG_HALF_W, "prev_page", "Prev ")
+        self.make_page_box(NEXT_X, BIG_HALF_W, "next_page", "Next ")
+        self.make_clickable("prev_page", self.prev_page)
+        self.make_clickable("next_page", self.next_page)
+
+        self.page_rects = []
+        self.page_labels  = []
+
+        for i, x in enumerate(PAGE_BOX_XS):
+            tag = f" page_box{i}"
+            rect, label = self.make_page_box(x, SMALL_HALF_W, tag, str(i + 1))
+            self.page_rects.append(rect)
+            self.page_labels.append(label)
+            self.make_clickable(tag, lambda idx = i: self.go_to_page_box(idx))
+
+        self.update_pagination()
+
+    def update_pagination(self):
+        box_count = len(PAGE_BOX_XS)
+        self.page_start = ((self.page - 1) // box_count) * box_count + 1
+
+        for i in range(box_count):
+            number = self.page_start + i
+
+            if number == self.page:
+                rect_color = "#2563EB"
+                text_color = "white"
+            else:
+                rect_color = BOX_COLOR
+                text_color = "#1A1A1A"
+
+            self.canvas.itemconfig(self.page_labels[i], text = str(number), fill = text_color)
+            self.canvas.itemconfig(self.page_rects[i], fill=rect_color)
+
+    def go_to_page_box(self, idx):
+        self.load_songs(search = self.current_search, page = self.page_start + idx)
+
+    def search_song(self):
+        query = self.search_entry.get()
+        self.load_songs(search = query, page = 1)
+    def go_back(self):
+        self.player.stop()
+        self.set_playing(False)
+        self.controller.show_page("selection")
+
+    def load_songs(self, search = "", page = 1):
+        offset = (page - 1) * SONGS_PER_PAGE
+        new_songs = get_clean_tracks(
+            limit = SONGS_PER_PAGE,
+            offset = offset,
+            search = search,
+        )
+
+        if not new_songs:
+            if page == 1:
+                self.canvas.delete("song_row")
+                self.songs = []
+                self.show_status("No Songs Found.")
+            else:
+                self.show_status("No More Songs.")
+            return
+
+        self.songs = new_songs
+        self.page = page
+        self.current_search = search
+        self.show_status("")
+        self.update_pagination()
         self.canvas.delete("song_row")
-        self.songs = get_clean_tracks(limit = 5, offset = 0, search = search)
 
         for i, song in enumerate(self.songs):
             y = 154 + i * 89
@@ -246,7 +356,28 @@ class MusicPage(BasePage):
                 row_tag,
                 lambda idx=i: self.select_track(idx)
             )
+    def show_status(self, text, color = "#FF6B6B"):
+        self.canvas.itemconfig(self.status_text, text=text, fill = color)
 
+    def set_playing(self, is_playing):
+        self.playing = is_playing
+        if is_playing:
+            self.canvas.itemconfig("play_btn", image = self.pause_img)
+        else:
+            self.canvas.itemconfig("play_btn", image = self.play_img)
+
+    def play_current_song(self):
+        song = self.songs[self.current_index]
+        self.show_status("Fetching...", FG)
+        self.update_idletasks()
+        ok = self.player.play(song.get("audio"))
+
+        if ok:
+            self.show_status("")
+            self.set_playing(True)
+        else:
+            self.show_status("Can't play this song")
+            self.set_playing(False)
 
     def make_clickable(self, tag, command):
         self.canvas.tag_bind(
@@ -296,6 +427,8 @@ class MusicPage(BasePage):
             text=short_text(album, 30)
         )
 
+        self.play_current_song()
+
     def prev_song(self):
         if self.songs:
             self.select_track(self.current_index - 1)
@@ -306,14 +439,18 @@ class MusicPage(BasePage):
 
 
     def toggle_play(self):
-        if self.playing == False:
-            print("play")
-            self.playing = True
-            self.canvas.itemconfig("play_btn", image=self.pause_img)
-        else:
-            print("paused")
-            self.playing = False
-            self.canvas.itemconfig("play_btn", image=self.play_img)
+       if not self.songs:
+           self.show_status("No songs to play")
+           return
+
+       if self.player.current_url is None:
+           self.select_track(self.current_index)
+       elif self.playing:
+           self.player.pause()
+           self.set_playing(False)
+       else:
+           self.player.resume()
+           self.set_playing(True)
 
 
 
