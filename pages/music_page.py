@@ -287,6 +287,7 @@ class MusicPage(BasePage):
     def search_song(self):
         query = self.search_entry.get()
         self.load_songs(search = query, page = 1)
+
     def go_back(self):
         self.reset_player()
         self.controller.show_page("selection")
@@ -517,6 +518,18 @@ class MusicPage(BasePage):
             self.on_seek_release
         )
 
+        self.canvas.tag_bind(
+            "seek_area",
+            "<Enter>",
+            lambda event: self.canvas.config(cursor="hand2")
+        )
+        self.canvas.tag_bind(
+            "seek_area",
+            "<Leave>",
+            lambda event: self.canvas.config(cursor="")
+        )
+
+
     def set_progress(self, seconds):
         if self.total_seconds > 0:
             ratio = min(seconds / self.total_seconds, 1)
@@ -551,6 +564,7 @@ class MusicPage(BasePage):
     def on_seek_press(self, event):
         if self.total_seconds <= 0 or self.player.current_url is None:
             return
+
         self.is_dragging = True
         seconds = self.x_to_seconds(event.x)
         self.set_progress(seconds)
