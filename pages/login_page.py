@@ -85,6 +85,11 @@ class LoginPage(BasePage):
             height=39
         )
 
+        self.entries = {
+            "username" : self.username_entry,
+            "password" : self.password_entry
+        }
+
         self.login_button = tk.Button(
             self,
             text="Login",
@@ -162,6 +167,7 @@ class LoginPage(BasePage):
         salt, stored_hash= user
 
         if verify_password(password, salt, stored_hash):
+            self.clear_fields()
             self.show_message("")
             self.controller.show_page("selection")
         else:
@@ -178,3 +184,7 @@ class LoginPage(BasePage):
 
     def on_signup_leave(self, event):
         self.canvas.config(cursor="")
+
+    def clear_fields(self):
+        for entry in self.entries.values():
+            entry.delete(0, "end")
