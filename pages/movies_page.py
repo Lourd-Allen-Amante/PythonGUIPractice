@@ -1,4 +1,5 @@
 import tkinter as tk
+import threading
 from config import BG, FG, FONT, IMG_DIR
 from pages.base_page import BasePage
 import math
@@ -28,6 +29,11 @@ BIG_HALF_W = 34
 SMALL_HALF_W = 19
 BOX_HALF_H = 18
 BOX_COLOR = "#d9d9d9"
+
+#Loading Spinner
+SPIN_X = 545
+SPIN_Y = 380
+SPIN_R = 40
 
 class MoviesPage(BasePage):
     def __init__(self, parent, controller):
@@ -96,6 +102,7 @@ class MoviesPage(BasePage):
         self.item_cache = {}
         self.poster_cache = {}
         self.poster_imgs = []
+
         #Poster Loop
         for row_y in POSTER_YS:
             for col_x in POSTER_XS:
@@ -104,11 +111,13 @@ class MoviesPage(BasePage):
                     col_x + POSTER_W, row_y + POSTER_H,
                     fill = "#d9d9d9",
                     outline = "",
+                    tags="poster_group"
                 )
 
                 img = self.canvas.create_image(
                     col_x + POSTER_W / 2, row_y + POSTER_H / 2,
-                    anchor = "center"
+                    anchor = "center",
+                    tags = "poster_group"
                 )
                 self.poster_imgs.append(img)
 
@@ -118,10 +127,45 @@ class MoviesPage(BasePage):
                     font  = (FONT, 11, "bold"),
                     fill = FG,
                     anchor = "center",
+                    tags = "poster_group"
                 )
 
                 self.poster_rects.append(rect)
                 self.title_texts.append(title)
+
+        self.loading = False
+        self.load_done = False
+        self.page_data = []
+        self.spinning = False
+        self.spinner_angle = 0
+
+        self.canvas.create_oval(
+            SPIN_X - SPIN_R, SPIN_Y - SPIN_R,
+            SPIN_X + SPIN_R, SPIN_Y + SPIN_R,
+            outline="#666666",
+            width=6,
+            tags="spinner",
+            state="hidden"
+        )
+        self.spinner_arc = self.canvas.create_arc(
+            SPIN_X - SPIN_R, SPIN_Y - SPIN_R,
+            SPIN_X + SPIN_R, SPIN_Y + SPIN_R,
+            start=0,
+            extent=90,
+            style="arc",
+            outline=FG,
+            width=6,
+            tags="spinner",
+            state="hidden"
+        )
+        self.canvas.create_text(
+            SPIN_X, SPIN_Y + SPIN_R + 35,
+            text="Loading movies...",
+            font=(FONT, 12),
+            fill=FG,
+            tags="spinner",
+            state="hidden"
+        )
 
         self.loaded = False
 
@@ -129,6 +173,8 @@ class MoviesPage(BasePage):
         self.controller.show_page("selection")
 
     def change_page(self, new_page):
+        if self.loading:
+            return
         if new_page < 1 or new_page > self.total_pages:
             return
         self.page = new_page
@@ -216,32 +262,26 @@ class MoviesPage(BasePage):
         return item
 
     def show_item(self):
-        for title in self.title_texts:
-            self.canvas.itemconfig(title, text="Loading...")
+        self.loading = True
+        self.load_done = False
+        self.canvas.itemconfig("poster_group", state = "hidden")
+        self.start_spinner()
 
         page_items = self.get_page_items()
+        threading.Thread(
+            target = self.fetch_worker,
+            args = (page_items,),
+            daemon = True
+        ).start()
+        self.check_done()
 
-        for i in range(ITEMS_PER_PAGE):
-            text = ""
-            photo = ""
-            if i < len(page_items):
-                identifier, item_type = page_items[i]
-                item = self.load_item(identifier, item_type)
-                if item is None:
-                    text = "Unavailable"
-                else:
-                    text = short_text(item["title"], 28)
-                    loaded = self.load_poster(item)
-                    if loaded is not None:
-                        photo = loaded
-            self.canvas.itemconfig(self.title_texts[i], text=text)
-            self.canvas.itemconfig(self.poster_imgs[i], image=photo)
 
-    def load_poster(self, item):
+    def load_poster(self, item, image):
         identifier = item["id"]
         if identifier in self.poster_cache:
             return self.poster_cache[identifier]
-
+        if image is None:
+            return None
         image = get_poster(item["poster"], POSTER_W, POSTER_H)
         if image is None:
             return None
@@ -249,6 +289,58 @@ class MoviesPage(BasePage):
         photo = ImageTk.PhotoImage(image)
         self.poster_cache[identifier] = photo
         return photo
+
+    def start_spinner(self):
+        self.spinning = True
+        self.canvas.itemconfig("spinner", state="normal")
+        self.spin()
+
+    def stop_spinner(self):
+        self.spinning = False
+        self.canvas.itemconfig("spinner", state="hidden")
+
+    def spin(self):
+        if not self.spinning:
+            return
+        self.spinner_angle = (self.spinner_angle - 10) % 360
+        self.canvas.itemconfig(self.spinner_arc, start=self.spinner_angle)
+        self.after(20, self.spin)
+
+    def fetch_worker(self, page_items):
+        results = []
+        for identifier, item_type in page_items:
+            item = self.load_item(identifier, item_type)
+            image = None
+            if item is not None and item["id"] not in self.poster_cache:
+                image = get_poster(item["poster"], POSTER_W, POSTER_H)
+            results.append((item, image))
+        self.page_data = results
+        self.load_done = True
+
+    def check_done(self):
+        if not self.load_done:
+            self.after(100, self.check_done)
+            return
+
+        self.stop_spinner()
+        self.canvas.itemconfig("poster_group", state="normal")
+
+        for i in range(ITEMS_PER_PAGE):
+            text = ""
+            photo = ""
+            if i < len(self.page_data):
+                item, image = self.page_data[i]
+                if item is None:
+                    text = "Unavailable"
+                else:
+                    text = short_text(item["title"], 28)
+                    loaded = self.load_poster(item, image)
+                    if loaded is not None:
+                        photo = loaded
+            self.canvas.itemconfig(self.title_texts[i], text=text)
+            self.canvas.itemconfig(self.poster_imgs[i], image=photo)
+
+        self.loading = False
 
     def make_clickable(self, tag, command):
         self.canvas.tag_bind(
