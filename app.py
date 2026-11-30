@@ -8,6 +8,7 @@ from pages.register_page import RegisterPage
 from services.db import create_users_table
 from pages.movie_description import MovieDescriptionPage
 from pages.movie_player import MoviePlayerPage
+from pages.game_page import GamePage
 
 
 class App(tk.Tk):
@@ -34,9 +35,10 @@ class App(tk.Tk):
         self.add_page("movie_description", MovieDescriptionPage)
         self.add_page("movie_player", MoviePlayerPage)
         self.add_page("music", MusicPage)
+        self.add_page("games", GamePage)
         self.add_page("register", RegisterPage)
 
-        self.show_page("selection")
+        self.show_page("login")
 
     def add_page(self, name, page_class):
         page = page_class(self.container, self)
