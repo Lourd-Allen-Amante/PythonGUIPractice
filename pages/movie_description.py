@@ -14,7 +14,7 @@ class MovieDescriptionPage(BasePage):
     def __init__(self, parent, controller):
         super().__init__(parent, controller)
 
-        self.bg_image = tk.PhotoImage(file=(IMG_DIR /"movieDescription.png"))
+        self.bg_image = tk.PhotoImage(file=str(IMG_DIR /"movieDescription.png"))
 
         self.canvas = tk.Canvas(
             self,
@@ -163,7 +163,7 @@ class MovieDescriptionPage(BasePage):
         item = self.controller.selected_item
         if item is None:
             return
-        print("Watch now: ", item["title"])
+        self.controller.show_page("movie_player")
 
     def go_back(self):
         self.controller.show_page("movies")
