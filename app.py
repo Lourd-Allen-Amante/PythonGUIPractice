@@ -6,6 +6,7 @@ from pages.movies_page import MoviesPage
 from pages.music_page import MusicPage
 from pages.register_page import RegisterPage
 from services.db import create_users_table
+from pages.movie_description import MovieDescriptionPage
 
 
 class App(tk.Tk):
@@ -24,13 +25,16 @@ class App(tk.Tk):
         create_users_table()
 
         self.pages =  {}
+
+        self.selected_item = None
         self.add_page("login", LoginPage)
         self.add_page("selection", SelectionPage)
         self.add_page("movies", MoviesPage)
+        self.add_page("movie_description", MovieDescriptionPage)
         self.add_page("music", MusicPage)
         self.add_page("register", RegisterPage)
 
-        self.show_page("login")
+        self.show_page("movies")
 
     def add_page(self, name, page_class):
         page = page_class(self.container, self)
@@ -41,8 +45,8 @@ class App(tk.Tk):
         if name in self.pages:
             page = self.pages[name]
             page.tkraise()
-            print(type(page))
-            page.on_show()
+            if hasattr(page, "on_show"):
+                page.on_show()
         else:
             print("There is no page about",name)
 

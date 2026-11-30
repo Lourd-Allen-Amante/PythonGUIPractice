@@ -79,21 +79,7 @@ class MoviesPage(BasePage):
             tags="back_link"
         )
 
-        self.canvas.tag_bind(
-            "back_link",
-            "<Button-1>",
-            lambda event: self.go_back()
-        )
-        self.canvas.tag_bind(
-            "back_link",
-            "<Enter>",
-            lambda event: self.canvas.config(cursor="hand2")
-        )
-        self.canvas.tag_bind(
-            "back_link",
-            "<Leave>",
-            lambda event: self.canvas.config(cursor="")
-        )
+        self.make_clickable("back_link", self.go_back)
 
         self.poster_rects = []
         self.title_texts = []
@@ -106,18 +92,21 @@ class MoviesPage(BasePage):
         #Poster Loop
         for row_y in POSTER_YS:
             for col_x in POSTER_XS:
+                slot = len(self.poster_rects)
+                slot_tag = f"poster_slot{slot}"
+
                 rect = self.canvas.create_rectangle(
                     col_x, row_y,
                     col_x + POSTER_W, row_y + POSTER_H,
                     fill = "#d9d9d9",
                     outline = "",
-                    tags="poster_group"
+                    tags=("poster_group", slot_tag)
                 )
 
                 img = self.canvas.create_image(
                     col_x + POSTER_W / 2, row_y + POSTER_H / 2,
                     anchor = "center",
-                    tags = "poster_group"
+                    tags=("poster_group", slot_tag)
                 )
                 self.poster_imgs.append(img)
 
@@ -127,11 +116,15 @@ class MoviesPage(BasePage):
                     font  = (FONT, 11, "bold"),
                     fill = FG,
                     anchor = "center",
-                    tags = "poster_group"
+                    tags=("poster_group", slot_tag)
                 )
 
                 self.poster_rects.append(rect)
                 self.title_texts.append(title)
+                self.make_clickable(
+                    slot_tag, 
+                    lambda idx = slot: self.open_item(idx)
+               )
 
         self.loading = False
         self.load_done = False
@@ -206,8 +199,8 @@ class MoviesPage(BasePage):
         return rect, text
 
     def build_pagination(self):
-        self.make_page_box(PREV_X, BIG_HALF_W, "prev_page", "Prev ")
-        self.make_page_box(NEXT_X, BIG_HALF_W, "next_page", "Next ")
+        self.make_page_box(PREV_X, BIG_HALF_W, "prev_page", "Prev")
+        self.make_page_box(NEXT_X, BIG_HALF_W, "next_page", "Next")
         self.make_clickable("prev_page", self.prev_page)
         self.make_clickable("next_page", self.next_page)
 
@@ -275,7 +268,6 @@ class MoviesPage(BasePage):
         ).start()
         self.check_done()
 
-
     def load_poster(self, item, image):
         identifier = item["id"]
         if identifier in self.poster_cache:
@@ -341,6 +333,19 @@ class MoviesPage(BasePage):
             self.canvas.itemconfig(self.poster_imgs[i], image=photo)
 
         self.loading = False
+
+    def open_item(self, idx):
+        if self.loading:
+            return
+        if idx >= len(self.page_data):
+            return
+
+        item, image = self.page_data[idx]
+        if item is None:
+            return
+
+        self.controller.selected_item = item
+        self.controller.show_page("movie_description")
 
     def make_clickable(self, tag, command):
         self.canvas.tag_bind(
