@@ -3,6 +3,50 @@
 A desktop app made with **Python and Tkinter** for the ITL313-18 (SIA 2 LAB) Final Term Mini Project.
 Users create an account, log in, and then choose to **watch movies and TV shows**, **listen to music**, or **play a Pokémon guessing game**. Everything plays inside the app window, with no redirect to a browser.
 
+## Demo Showcase
+
+<details open>
+<summary><b>1. Authentication (Login & Register)</b></summary>
+<br>
+<p align="center">
+  <img src="docs/demos/01_login_page.gif" alt="Login Page" width="720" /><br>
+  <sub><b>Login Page</b></sub><br><br>
+  <img src="docs/demos/02_register_page.gif" alt="Register Page" width="720" /><br>
+  <sub><b>Register Page</b></sub>
+</p>
+</details>
+
+<details>
+<summary><b>2. Movies & TV Shows (Internet Archive + VLC)</b></summary>
+<br>
+<p align="center">
+  <img src="docs/demos/03_movie_preview.gif" alt="Movies Catalog" width="720" /><br>
+  <sub><b>Movies Catalog & Description</b></sub><br><br>
+  <img src="docs/demos/03.1_movie_preview.gif" alt="Movie Player" width="720" /><br>
+  <sub><b>Built-in VLC Video Player</b></sub>
+</p>
+</details>
+
+<details>
+<summary><b>3. Music Player (Jamendo API + pygame)</b></summary>
+<br>
+<p align="center">
+  <img src="docs/demos/04_music_page.gif" alt="Music Player" width="720" /><br>
+  <sub><b>Music Player & Track List</b></sub><br><br>
+  <img src="docs/demos/04.1_music_search_bar.gif" alt="Music Search" width="720" /><br>
+  <sub><b>Live Search & Pagination</b></sub>
+</p>
+</details>
+
+<details>
+<summary><b>4. Mini-Game: "Who's That Pokémon?" (PokéAPI)</b></summary>
+<br>
+<p align="center">
+  <img src="docs/demos/05_game_page.gif" alt="Pokemon Game" width="720" /><br>
+  <sub><b>Pokémon Guessing Game</b></sub>
+</p>
+</details>
+
 ## Features
 
 | Feature | What it does | Source |
