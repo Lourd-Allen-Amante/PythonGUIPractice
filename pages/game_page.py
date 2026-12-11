@@ -228,7 +228,7 @@ class GamePage(BasePage):
             self.score += 1
             self.canvas.itemconfig(
                 self.score_text_id,
-                text=f"Score Counter: {self.score}",
+                text=f"Score: {self.score}",
             )
             self.canvas.itemconfig(
                 self.choice_ids[choice_index],
@@ -242,7 +242,7 @@ class GamePage(BasePage):
             self.wrong_count += 1
             self.canvas.itemconfig(
                 self.wrong_text_id,
-                text=f"Wrong Answer Counter: {self.wrong_count}",
+                text=f"Wrong Answer: {self.wrong_count}",
             )
             self.canvas.itemconfig(
                 self.choice_ids[choice_index],

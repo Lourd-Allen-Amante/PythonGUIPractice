@@ -256,7 +256,7 @@ class MusicPage(BasePage):
         self.page_labels  = []
 
         for i, x in enumerate(PAGE_BOX_XS):
-            tag = f" page_box{i}"
+            tag = f"page_box{i}"
             rect, label = self.make_page_box(x, SMALL_HALF_W, tag, str(i + 1))
             self.page_rects.append(rect)
             self.page_labels.append(label)

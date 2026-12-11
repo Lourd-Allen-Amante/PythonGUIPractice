@@ -151,7 +151,7 @@ class LoginPage(BasePage):
         )
 
     def login(self):
-        username = self.username_entry.get()
+        username = self.username_entry.get().strip()
         password = self.password_entry.get()
 
         if username == "" or password == "":
