@@ -274,7 +274,6 @@ class MoviesPage(BasePage):
             return self.poster_cache[identifier]
         if image is None:
             return None
-        image = get_poster(item["poster"], POSTER_W, POSTER_H)
 
         photo = ImageTk.PhotoImage(image)
         self.poster_cache[identifier] = photo

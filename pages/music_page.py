@@ -304,6 +304,7 @@ class MusicPage(BasePage):
             if page == 1:
                 self.canvas.delete("song_row")
                 self.songs = []
+                self.reset_player()
                 self.show_status("No Songs Found.")
             else:
                 self.show_status("No More Songs.")
